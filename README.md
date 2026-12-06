@@ -30,6 +30,7 @@ stow tmux
 stow scripts
 stow kde
 stow dms_hypr
+stow kde_kiri
 stow uwsm
 stow rclone
 stow darktable
@@ -50,6 +51,7 @@ The `.stowrc` file sets `--target=$HOME`, so running `stow <name>` from the repo
 | `end4_hyprland/` | Alternative Hyprland config (end-4 dots style) |
 | `scripts/` | Custom scripts (`mp3con`, rclone sync helpers, KDE theme updater, `brew-xdg-integration`, PATH setup) |
 | `kde/` | KDE Plasma config, keybind cheatsheets, Homebrew session env (`plasma-workspace/env/brew.sh`) |
+| `kde_kiri/` | Kiri scrolling tiling on KWin, DMS-style keybind profile and layout (`kiri-profile apply`) |
 | `rclone/` | Rclone filter rules and systemd/cron management scripts |
 | `darktable/` | Darktable themes and shortcuts |
 | `asus_g14/` | ASUS G14 laptop configs (udev key remapping, Anime Matrix LED, ROG control) |
