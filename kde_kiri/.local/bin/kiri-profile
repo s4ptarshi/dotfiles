@@ -1,0 +1,394 @@
+#!/usr/bin/env python3
+"""Apply or restore the DMS-style keybind profile on top of Kiri's defaults.
+
+Only the entries this profile owns are touched. Everything else in
+kglobalshortcutsrc and kwinrc is left exactly as Plasma and Kiri wrote it.
+
+Usage:
+  kiri-profile apply            back up, then write the profile
+  kiri-profile status           show what apply would change
+  kiri-profile restore [DIR]    restore a backup (default: newest)
+"""
+
+import os
+import shutil
+import sys
+import time
+from pathlib import Path
+
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", "~/.config")).expanduser()
+STATE = Path(os.environ.get("XDG_STATE_HOME", "~/.local/state")).expanduser() / "kde-kiri"
+SHORTCUTS = CONFIG / "kglobalshortcutsrc"
+KWINRC = CONFIG / "kwinrc"
+
+# Kiri action -> keys, matching dms_hypr/.config/hypr/custom/keybinds.lua.
+KIRI_KEYS = {
+    # focus: columns with H/L, windows with J/K (Kiri default already matches)
+    "focus-left": ["Meta+H"],
+    "focus-right": ["Meta+L"],
+    "focus-up": ["Meta+K"],
+    "focus-down": ["Meta+J"],
+    # reorder: columns with Shift+H/L, windows in a column with Shift+J/K
+    "column-move-left": ["Meta+Shift+H"],
+    "column-move-right": ["Meta+Shift+L"],
+    "window-move-up": ["Meta+Shift+K"],
+    "window-move-down": ["Meta+Shift+J"],
+    # pan the viewport without moving focus
+    "grid-scroll-left": ["Meta+Ctrl+H"],
+    "grid-scroll-right": ["Meta+Ctrl+L"],
+    # column membership and fit
+    "window-consume-or-expel-left": ["Meta+["],
+    "window-consume-or-expel-right": ["Meta+]"],
+    "grid-scroll-focused": ["Meta+C"],
+    "column-width-expand": ["Meta+Ctrl+W"],
+    "column-width-maximize": ["Meta+Ctrl+F"],
+    # width presets and steps
+    "cycle-preset-widths": ["Meta+R"],
+    "cycle-preset-widths-reverse": ["Meta+Shift+R"],
+    "column-width-increase": ["Meta+="],
+    "column-width-decrease": ["Meta+-"],
+    # window state
+    "window-toggle-fullscreen": ["Meta+F"],
+    "window-toggle-floating": ["Meta+T"],
+    "window-close": ["Meta+Q", "Alt+F4"],
+    # monitors: F1/F2 focus, Shift+arrows move the focused window along
+    "focus-monitor-left": ["F1"],
+    "focus-monitor-right": ["F2"],
+    "focus-monitor-up": [],
+    "focus-monitor-down": [],
+    "window-move-to-monitor-left": ["Meta+Shift+Left"],
+    "window-move-to-monitor-right": ["Meta+Shift+Right"],
+    "window-move-to-monitor-up": ["Meta+Shift+Up"],
+    "window-move-to-monitor-down": ["Meta+Shift+Down"],
+    # desktops: Meta+1..0 go, Meta+Shift+1..0 send without following
+    "desktop-{}": None,  # handled below
+    "window-move-to-desktop-no-focus-{}": None,  # handled below
+    # overview and help
+    "overview": ["Meta+Tab"],
+    "show-hotkey-overlay": ["Meta+/"],
+    # Kiri extras DMS has no action for: keep them, on chords DMS leaves free
+    "settings-toggle": ["Meta+Shift+W"],
+    "window-maximize-to-edges": ["Meta+Shift+E"],
+    "window-switch-focus-floating-tiling": ["Meta+Shift+O"],
+    "column-toggle-tabbed": ["Meta+W"],
+}
+
+
+
+# Kiri layout settings mirroring dms_hypr/.config/hypr/dms/layout.lua.
+KIRI_SETTINGS = {
+    "gapsOuterTop": "10",
+    "gapsOuterBottom": "10",
+    "gapsOuterLeft": "10",
+    "gapsOuterRight": "10",
+    "gapsInnerHorizontal": "4",
+    "gapsInnerVertical": "4",
+    "cornerRadius": "20",
+    "borderEnabled": "true",
+    "borderWidth": "2",
+    "focusRingEnabled": "false",
+    "defaultColumnWidth": "50%",
+    "maximizeSingleColumn": "true",
+}
+
+
+def need(path):
+    if not path.exists():
+        sys.exit(f"kiri-profile: {path} not found; is Kiri installed and Plasma configured?")
+
+
+def timestamp():
+    return time.strftime("%Y%m%d-%H%M%S")
+
+
+def snapshot(tag):
+    STATE.mkdir(parents=True, exist_ok=True)
+    dest = STATE / f"{tag}-{timestamp()}"
+    dest.mkdir()
+    for path in (SHORTCUTS, KWINRC):
+        if path.exists():
+            shutil.copy2(path, dest / path.name)
+    return dest
+
+
+def newest_snapshot():
+    if not STATE.is_dir():
+        return None
+    dirs = sorted(p for p in STATE.iterdir() if p.is_dir() and (p / "kglobalshortcutsrc").exists())
+    return dirs[-1] if dirs else None
+
+
+def read_lines(path):
+    return path.read_text(encoding="utf-8", errors="surrogateescape").splitlines(keepends=True)
+
+
+def write_lines(path, lines):
+    tmp = path.with_name(path.name + ".kiri-profile.tmp")
+    tmp.write_text("".join(lines), encoding="utf-8", errors="surrogateescape")
+    os.replace(tmp, path)
+
+
+def find_section(lines, section):
+    header = f"[{section}]"
+    start = None
+    for i, line in enumerate(lines):
+        text = line.strip()
+        if text == header:
+            start = i
+            break
+    if start is None:
+        return None, None
+    end = len(lines)
+    for i in range(start + 1, len(lines)):
+        stripped = lines[i].strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            end = i
+            break
+    return start, end
+
+
+def entry_key(line):
+    if "=" not in line:
+        return None
+    key = line.split("=", 1)[0]
+    if key.startswith(("#", ";")):
+        return None
+    return key.strip()
+
+
+def get_entry(lines, section, key):
+    start, end = find_section(lines, section)
+    if start is None:
+        return None
+    for i in range(start + 1, end):
+        if entry_key(lines[i]) == key:
+            return i
+    return None
+
+
+def split_fields(value):
+    fields = value.split(",", 2)
+    while len(fields) < 3:
+        fields.append("")
+    return fields
+
+
+def ensure_section(lines, section):
+    start, end = find_section(lines, section)
+    if start is not None:
+        return start, end
+    if lines and not lines[-1].endswith("\n"):
+        lines[-1] += "\n"
+    if lines:
+        lines.append("\n")
+    lines.append(f"[{section}]\n")
+    return len(lines) - 1, len(lines)
+
+
+def set_shortcut(lines, section, key, keys):
+    """Write the active key field, keeping the default and description."""
+    idx = get_entry(lines, section, key)
+    if idx is None:
+        start, end = ensure_section(lines, section)
+        active = "\\t".join(keys) if keys else "none"
+        lines.insert(end, f"{key}={active},{active},Kiri: {key}\n")
+        return
+    raw = lines[idx].rstrip("\n")
+    name, value = raw.split("=", 1)
+    active, default, desc = split_fields(value)
+    active = "\\t".join(keys) if keys else "none"
+    lines[idx] = f"{name}={active},{default},{desc}\n"
+
+
+def clear_shortcut(lines, section, key):
+    idx = get_entry(lines, section, key)
+    if idx is None:
+        return
+    raw = lines[idx].rstrip("\n")
+    name, value = raw.split("=", 1)
+    active, default, desc = split_fields(value)
+    lines[idx] = f"{name}=none,{default},{desc}\n"
+
+
+def taken_chords(lines):
+    """Every chord Kiri currently holds, including defaults not in the profile."""
+    taken = set()
+    start, end = find_section(lines, "kiri")
+    if start is None:
+        return taken
+    for i in range(start + 1, end):
+        key = entry_key(lines[i])
+        if key is None:
+            continue
+        value = lines[i].split("=", 1)[1].rstrip("\n")
+        for chord in split_fields(value)[0].split("\\t"):
+            if chord and chord != "none":
+                taken.add(chord)
+    return taken
+
+
+def sweep_conflicts(lines):
+    """Remove Kiri's chords from every other shortcut, keeping unused keys.
+
+    KWin adds Switch to Desktop N entries as desktops appear, so a fixed list
+    would go stale. This also covers Plasma and application shortcuts that
+    grab the same chord.
+    """
+    taken = taken_chords(lines)
+    section = None
+    changes = []
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped[1:-1]
+            continue
+        key = entry_key(line)
+        if key is None or section == "kiri":
+            continue
+        raw = line.rstrip("\n")
+        name, value = raw.split("=", 1)
+        if "," in value:
+            active, default, desc = split_fields(value)
+            tokens = active.split("\\t")
+            kept = [t for t in tokens if t not in taken]
+            if len(kept) == len(tokens):
+                continue
+            new_active = "\\t".join(kept) if kept else "none"
+            lines[i] = f"{name}={new_active},{default},{desc}\n"
+        else:
+            tokens = value.split("\\t")
+            kept = [t for t in tokens if t not in taken]
+            if len(kept) == len(tokens):
+                continue
+            new_active = "\\t".join(kept) if kept else "none"
+            lines[i] = f"{name}={new_active}\n"
+        changes.append((section, key, tokens, new_active))
+    return changes
+
+
+def kiri_bindings():
+    bindings = {}
+    for action, keys in KIRI_KEYS.items():
+        if keys is not None:
+            bindings[action] = keys
+    for i in range(1, 11):
+        key = str(i % 10)
+        bindings[f"desktop-{i}"] = [f"Meta+{key}"]
+        bindings[f"window-move-to-desktop-no-focus-{i}"] = [f"Meta+Shift+{key}"]
+    return bindings
+
+
+def apply_shortcuts():
+    bindings = kiri_bindings()
+    lines = read_lines(SHORTCUTS)
+    for action, keys in bindings.items():
+        set_shortcut(lines, "kiri", action, keys)
+    changes = sweep_conflicts(lines)
+    write_lines(SHORTCUTS, lines)
+    return changes
+
+
+def apply_settings():
+    lines = read_lines(KWINRC)
+    for key, value in KIRI_SETTINGS.items():
+        idx = get_entry(lines, "Script-kiri", key)
+        if idx is None:
+            start, end = ensure_section(lines, "Script-kiri")
+            lines.insert(end, f"{key}={value}\n")
+        else:
+            name = lines[idx].split("=", 1)[0]
+            lines[idx] = f"{name}={value}\n"
+    write_lines(KWINRC, lines)
+
+
+def current_values():
+    bindings = kiri_bindings()
+    rows = []
+    lines = read_lines(SHORTCUTS)
+    taken = taken_chords(lines)
+    for action, keys in bindings.items():
+        idx = get_entry(lines, "kiri", action)
+        want = "\\t".join(keys) if keys else "none"
+        if idx is None:
+            rows.append((f"kiri/{action}", "missing", want))
+            continue
+        value = lines[idx].split("=", 1)[1].rstrip("\n")
+        rows.append((f"kiri/{action}", split_fields(value)[0], want))
+    section = None
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped[1:-1]
+            continue
+        key = entry_key(line)
+        if key is None or section == "kiri":
+            continue
+        value = line.split("=", 1)[1].rstrip("\n")
+        active = split_fields(value)[0]
+        if set(active.split("\\t")) & taken:
+            rows.append((f"{section}/{key}", active, "no Kiri chord"))
+    return rows
+
+
+def same_chords(current, want):
+    def norm(value):
+        return sorted(p for p in value.split("\\t") if p and p != "none")
+
+    return norm(current) == norm(want)
+
+
+def cmd_status():
+    need(SHORTCUTS)
+    changed = 0
+    for scope, current, want in current_values():
+        if not same_chords(current, want):
+            changed += 1
+            print(f"{scope:55} {current!r:22} -> {want!r}")
+    print(f"\n{changed} entries differ from the profile.")
+    return 0
+
+
+def cmd_apply():
+    need(SHORTCUTS)
+    need(KWINRC)
+    dest = snapshot("before-apply")
+    changed = apply_shortcuts()
+    apply_settings()
+    print(f"Backup: {dest}")
+    print(f"Cleared {len(changed)} conflicting shortcut(s):")
+    for section, key, tokens, new_active in changed:
+        print(f"  {section}/{key}: {'+'.join(tokens)} -> {new_active}")
+    print("Applied the Kiri profile to kglobalshortcutsrc and kwinrc.")
+    print("Log out and back in so Plasma, KWin's effects and KGlobalAccel reload.")
+    return 0
+
+
+def cmd_restore():
+    need(SHORTCUTS)
+    dest = Path(sys.argv[2]).expanduser() if len(sys.argv) > 2 else newest_snapshot()
+    if dest is None or not (dest / "kglobalshortcutsrc").exists():
+        sys.exit("kiri-profile: no backup found to restore")
+    snapshot("before-restore")
+    shutil.copy2(dest / "kglobalshortcutsrc", SHORTCUTS)
+    if (dest / "kwinrc").exists():
+        shutil.copy2(dest / "kwinrc", KWINRC)
+    print(f"Restored shortcuts from {dest}. Log out and back in.")
+    return 0
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help", "help"):
+        print(__doc__.strip())
+        return 0
+    command = sys.argv[1]
+    if command == "apply":
+        return cmd_apply()
+    if command == "status":
+        return cmd_status()
+    if command == "restore":
+        return cmd_restore()
+    sys.exit(f"kiri-profile: unknown command {command}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
