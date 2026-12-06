@@ -13,6 +13,9 @@
 - **/Lecture_Datasets/**
 - **/data/Lecture_Datasets/**
 
+# Obsidian vault is synced by Obsidian Sync, not rclone
+- 300 - Resources/Obsidian Vault/**
+
 # Ignore standard temporary/trash files
 - **/.DS_Store
 - **/.cache/**
