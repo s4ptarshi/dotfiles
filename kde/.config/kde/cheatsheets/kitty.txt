@@ -1,0 +1,97 @@
+KITTY KEYBINDS
+==============
+
+Scrolling
+---------
+  Page_Up        Scroll page up
+  Page_Down      Scroll page down
+  C+S+Page_Up    Scroll line up
+  C+S+Page_Down  Scroll line down
+  C+S+Home       Scroll to top
+  C+S+End        Scroll to bottom
+  C+Alt+Home     Scroll to prev prompt
+  C+Alt+End      Scroll to next prompt
+
+Tabs Management
+---------------
+  Ctrl+T      New tab
+  Ctrl+W      Close tab
+  C+S+N       New tab (cwd)
+  Ctrl+Tab    Next tab
+  C+S+Tab     Previous tab
+  Alt+[1-0]   Go to specific tab
+  C+S+PgDown  Move tab forward
+  C+S+PgUp    Move tab backward
+  Ctrl+F4     Detach tab (ask)
+
+Windows Management
+------------------
+  C+S+Enter     New window (cwd)
+  Alt+\         New vertical split
+  Alt+-         New horizontal split
+  C+S+Q         Close window
+  C+S+X         Detach window
+  Alt+[hjkl]    Navigate panes
+  C+S+Arrows    Navigate panes
+  Ctrl+[1-0]    Focus specific window
+  Alt+S+[hjkl]  Resize panes
+  C+S+A+Arrows  Coarse window resize
+  C+S+R         Interactive resize
+  C+S+A+[hjkl]  Move window
+  C+S+M         Move window to top
+  C+S+Comma     Move window forward
+  C+S+Period    Move window backward
+  C+S+A+Space   Swap focused window
+
+Layout Management
+-----------------
+  C+S+F           Next layout
+  C+S+D           Previous layout
+  C+S+A+[Layout]  Direct layout selection
+  C+S+Space       Toggle stack layout
+  C+Alt+Space     Rotate layout
+  C+A+S+Space     Toggle layout mirror
+  Ctrl+Alt+M      Mirror layout (true)
+  Ctrl+Alt+B      Layout bias 50/50
+  C+S+A+Arrows    Move to screen edge
+  C+S+Equal       Focus visible (Stack)
+  C+S+Minus       Focus nth -1 (Stack)
+
+OS Windows
+----------
+  C+S+A+N  New OS window
+  C+S+A+W  Close OS window
+  C+S+A+]  Next OS window
+  C+S+A+[  Previous OS window
+
+Appearance and Fonts
+--------------------
+  Ctrl+Plus   Increase font size
+  Ctrl+Minus  Decrease font size
+  Ctrl+0      Reset font size
+  F11         Toggle fullscreen
+
+Shell and Plugins
+-----------------
+  C+S+H  Browse scrollback
+  C+S+G  View last cmd output
+  C+S+B  Broadcast kitten
+  C+S+E  Open URL with hints
+  C+S+U  Unicode input
+
+System and Config
+-----------------
+  Ctrl+Alt+R   Reload config
+  C+S+A+Comma  Edit config file
+  C+S+A+D      Debug configuration
+  C+S+Delete   Clear terminal & reset
+
+Legend
+------
+  C       Ctrl (Control key)
+  S       Shift key
+  A       Alt key
+  PgUp    Page Up
+  PgDown  Page Down
+  cwd     Current working directory
+  cmd     Command

@@ -1,0 +1,93 @@
+TMUX KEYBINDS
+=============
+
+Sessions
+--------
+  new-session          New session
+  new -A -s [name]     New/attach session
+  new -s [name]        New named session
+  :kill-session        Kill current session
+  kill-sess -t [name]  Kill specific session
+  kill-session -a      Kill other sessions
+  C+B+$                Rename session
+  C+B+D                Detach from session
+  :attach -d           Detach others
+  C+B+S                Show all sessions
+  attach               Attach to last session
+  attach -t [name]     Attach to named session
+  C+B+W                Preview sessions/windows
+  C+B+(                Previous session
+  C+B+)                Next session
+
+Windows
+-------
+  new -s [n] -n [n2]      New session & window
+  C+B+C                   Create window
+  C+B+,                   Rename window
+  C+B+&                   Close window
+  C+B+W                   List windows
+  C+B+P                   Previous window
+  C+B+N                   Next window
+  C+B+0                   Switch to window 0
+  C+B+L                   Last active window
+  :swap-window -s 2 -t 1  Swap windows 2 & 1
+  :swap-window -t -1      Move window left
+  :move-window -s s -t d  Move window
+  :move-window -r         Renumber windows
+
+Panes
+-----
+  C+B+%                 Split vertically
+  C+B+"                 Split horizontally
+  :join-pane -s 2 -t 1  Join windows as panes
+  C+B+X                 Close pane
+  C+B+!                 Pane to window
+  C+B+Z                 Toggle pane zoom
+  C+B+{                 Move pane left
+  C+B+}                 Move pane right
+  :setw sync-panes      Toggle sync panes
+  C+B+Space             Toggle pane layouts
+  C+B+;                 Last active pane
+  C+B+O                 Switch to next pane
+  C+B+Arrows            Switch pane by direction
+  C+B+Q                 Show pane numbers
+  C+B+C+Arrows          Resize pane
+
+Copy Mode
+---------
+  C+B+[                  Enter copy mode
+  C+B+PgUp               Copy mode & scroll up
+  Q                      Quit mode
+  :setw -g mode-keys vi  Use vi keys in buffer
+  H                      Move cursor
+  W                      Move forward one word
+  B                      Move backward one word
+  G                      Go to top line
+  S+G                    Go to bottom line
+  /                      Search forward
+  ?                      Search backward
+  Space                  Start selection
+  Esc                    Clear selection
+  Enter                  Copy selection
+  C+B+]                  Paste buffer_0
+  :show-buffer           Display buffer_0
+  :capture-pane          Copy pane to buffer
+  :list-buffers          Show all buffers
+  :save-buffer buf       Save buffer to file
+
+Misc and Help
+-------------
+  C+B+:           Enter command mode
+  :set -g [OPT]   Set session option
+  :setw -g [OPT]  Set window option
+  :set mouse on   Enable mouse mode
+  C+B+?           List key bindings
+  tmux info       Show session/pane info
+
+Legend
+------
+  C     Ctrl (Control key)
+  S     Shift key
+  C+B   Ctrl+B (Default tmux prefix)
+  PgUp  Page Up
+  OPT   Option / Setting

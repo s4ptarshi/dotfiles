@@ -1,0 +1,81 @@
+KDE KEYBINDS
+============
+
+Applications
+------------
+  Super+Return            kitty
+  Ctrl+Alt+T              Konsole
+  Super+B                 Zen Browser
+  Super+Shift+B           Zen Browser
+  Super+E                 Dolphin
+  Super+Shift+N           nvim scratchpad
+  Super+Comma             System Settings
+  Super+Shift+V           Sound settings
+
+Windows
+-------
+  Super+H / Super+L       Focus window left / right
+  Super+J / Super+K       Focus window down / up
+  Super+Left/Right/Up/Down  Quick tile
+  Super+Shift+Left/Right/Up/Down  Move window to screen
+  F1 / F2                 Focus screen left / right
+  Super+F                 Toggle fullscreen
+  Super+M                 Maximize window
+  Super+Q                 Close window
+  Super+Shift+Q           Kill window
+  F4                      Close window
+  Super+Tab               Overview
+  Super+W                 Overview
+  Alt+Tab                 Window switcher
+  Super+T                 (unbound; Meta+T = Tiles editor)
+
+Workspaces
+----------
+  Super+1..5              Switch to desktop 1-5
+  Super+Shift+1..5        Move window to desktop 1-5
+  Super+6..0              Unbound (only 5 desktops)
+  Meta+1..9               Task-manager shortcuts cleared
+
+System
+------
+  Super+Escape            Lock session
+  Super+X                 Log out / power screen
+  Super+Shift+M           System Monitor (Processes)
+  Ctrl+Alt+Del            System Monitor (Processes)
+  Super+N                 Toggle Do Not Disturb
+  Super+V                 Clipboard history
+  Super+P                 Turn off screen
+  Super+Shift+P           Display OSD
+  Super+Slash             This cheatsheet
+  Super+Alt+Return        Kitty cheatsheet
+  Super+Alt+T             tmux cheatsheet
+
+Screenshots
+-----------
+  Super+S                 Full-screen screenshot
+  Super+Shift+S           Rectangular-region screenshot
+  Super+Alt+S             Active-window screenshot
+
+Hardware
+--------
+  XF86Launch1             ROG Control Center
+  XF86Launch4 (Fn+F5)     Cycle power profile
+  XF86AudioMute           Mute
+  XF86AudioMicMute        Mute microphone
+  XF86AudioLowerVolume    Volume down
+  XF86AudioRaiseVolume    Volume up
+  XF86MonBrightnessDown   Brightness down
+  XF86MonBrightnessUp     Brightness up
+  XF86AudioNext           Next track
+  XF86AudioPrev           Previous track
+  XF86AudioPlay/Pause     Play / pause
+
+Notes
+-----
+  Quick tiles stay on Super+arrows.
+  KDE window switcher stays on Alt+Tab.
+  Meta+T remains the KDE Tiles editor.
+  Meta+G remains KDE Grid View.
+  Meta+I remains a System Settings launcher.
+  Meta+R / Meta+Alt+R remain Spectacle recording shortcuts.
+  Meta+Alt+P remains cycle-panels.
