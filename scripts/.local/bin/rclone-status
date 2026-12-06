@@ -3,6 +3,7 @@
 #   rclone-status          human readable
 #   rclone-status --short  icon + state, for bars
 #   rclone-status --state  bare state word: synced|syncing|failed|paused|stale
+#   rclone-status --eta    current transfer ETA (empty if not syncing/unknown)
 
 log=$HOME/.config/rclone/rclone.log
 stale_after=1800 # seconds without a finished sync before we call it stale
@@ -24,6 +25,23 @@ ago() {
 
 running=
 pgrep -x rclone >/dev/null && pgrep -af 'rclone bisync' | grep -q gdrive && running=1
+
+eta=
+progress=
+if [[ -n $running ]]; then
+    # Extract the latest stats-one-line entry since the last "Sync started".
+    stats_line=$(awk '
+        / Sync started$/ { line = "" }
+        /INFO  : .*ETA / { line = $0 }
+        END { print line }' <<<"$recent")
+    if [[ -n $stats_line ]]; then
+        progress=$(sed -E 's/^.*INFO  :[[:space:]]+//' <<<"$stats_line")
+        if [[ $stats_line =~ ETA[[:space:]]+([^[:space:]]+) ]]; then
+            cand=${BASH_REMATCH[1]}
+            [[ $cand != "-" ]] && eta=$cand
+        fi
+    fi
+fi
 
 last_ok_start=$(awk '
     / Sync started$/ { prev = cur; cur = $1 " " $2 }
@@ -56,11 +74,19 @@ case ${1:-} in
     echo "$state"
     exit 0
     ;;
+--eta)
+    echo "$eta"
+    exit 0
+    ;;
 esac
 
 echo "$icon  $state"
+[[ -n $progress ]] && echo "progress     : $progress"
 [[ -n $done_ts ]] && echo "last success : $(ago "$done_ts")"
-[[ -n $fail_ts ]] && echo "last problem : $(ago "$fail_ts")  (${failed#* Sync })"
+# Only surface a problem that is still unresolved (no success after it).
+if [[ -n $fail_ts && ( -z $done_ts || $fail_ts -gt $done_ts ) ]]; then
+    echo "last problem : $(ago "$fail_ts")  (${failed#* Sync })"
+fi
 [[ $state == paused ]] && echo "metered link : bisync skipped"
 
 # Newest local file vs. the start of the last good sync. Paths from filters.txt are skipped.
