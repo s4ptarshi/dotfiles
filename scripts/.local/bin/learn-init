@@ -79,7 +79,7 @@ CONDA_EXE=""
 if command -v conda >/dev/null 2>&1; then
     CONDA_EXE="$(command -v conda)"
 else
-    for c_path in /data/miniconda3/bin/conda "$HOME/miniconda3/bin/conda" /netscratch/bhattach/miniconda3/bin/conda; do
+    for c_path in /data/miniconda3/bin/conda "$HOME/miniconda3/bin/conda" /netscratch/$USER/miniconda3/bin/conda; do
         if [[ -x "$c_path" ]]; then
             CONDA_EXE="$c_path"
             break
@@ -220,7 +220,7 @@ CONDA_EXE=""
 if command -v conda >/dev/null 2>&1; then
     CONDA_EXE="$(command -v conda)"
 else
-    for c_path in /data/miniconda3/bin/conda "$HOME/miniconda3/bin/conda" /netscratch/bhattach/miniconda3/bin/conda; do
+    for c_path in /data/miniconda3/bin/conda "$HOME/miniconda3/bin/conda" /netscratch/$USER/miniconda3/bin/conda; do
         if [[ -x "$c_path" ]]; then
             CONDA_EXE="$c_path"
             break
