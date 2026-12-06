@@ -123,7 +123,7 @@ if status is-interactive # Commands to run in interactive sessions can go here
     end
 end
 
-set -x CONDA_PATH /data/miniconda3/bin/conda $HOME/miniconda3/bin/conda /netscratch/bhattach/miniconda3/bin/conda
+set -x CONDA_PATH /data/miniconda3/bin/conda $HOME/miniconda3/bin/conda /netscratch/$USER/miniconda3/bin/conda
 
 # 1. VSCodium/VSCode behavior: Silent, instant initialization
 if set -q TERM_PROGRAM; and string match -q -r '(vscode|VSCodium)' "$TERM_PROGRAM"
@@ -150,4 +150,4 @@ else
 end
 
 # Added by Antigravity CLI installer
-set -gx PATH "/home/s4ptarshi/.local/bin" $PATH
+set -gx PATH "$HOME/.local/bin" $PATH
