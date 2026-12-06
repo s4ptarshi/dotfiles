@@ -30,12 +30,14 @@ dms_hypr/.config/niri/dms/colors.kdl
 *.bak
 *.bak.*
 *.backup*
+scripts/.local/bin/*.old
 
 # Machine-specific
 dms_hypr/.config/hypr/dms/*
 dms_hypr/.config/niri/dms/profiles/
 dms_hypr/.config/hypr/dms/profiles/
 uwsm/.config/uwsm/default-id
+scripts/.local/bin/python3.12
 
 # OS junk
 .DS_Store
@@ -47,3 +49,4 @@ Thumbs.db
 # Dependencies
 node_modules/
 scripts/.local/bin/agy
+scripts/.local/bin/jobloop
