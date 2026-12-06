@@ -11,8 +11,11 @@ Kiri (niri-style scrolling tiling for KWin) configured to feel like
 
    ```bash
    cd ~/.cache/kiri-install/kiri_1_3
-   ./install.sh --yes --no-updates
+   ./install.sh --yes --updates
    ```
+
+   `--updates` keeps the daily release check and the post-KWin-update effect
+   rebuild on; `kiri-update disable` turns them off later.
 
 2. Stow this package and apply the profile:
 
@@ -27,6 +30,18 @@ Kiri (niri-style scrolling tiling for KWin) configured to feel like
 
 3. Log out and back in once. That login reloads KWin's effects and KGlobalAccel
    (the installer also needs one new login for `~/.config/environment.d`).
+
+4. Run the installer once more after that login:
+
+   ```bash
+   cd ~/.cache/kiri-install/kiri_1_3
+   ./install.sh --yes --updates
+   ```
+
+   KWin only finds the compiled `kcm_kiri` module after the login, so this
+   second pass points Kiri's settings page (the one with the reset buttons) at
+   it. Without it System Settings falls back to KWin's generic scripted-effect
+   page.
 
 ## What it changes
 
