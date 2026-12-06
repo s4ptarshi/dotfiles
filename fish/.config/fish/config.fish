@@ -42,7 +42,7 @@ if status is-interactive # Commands to run in interactive sessions can go here
     # function fish_greeting
     #     krabby random -i
     # end
-    set --global hydro_fetch true
+    set --global hydro_fetch false
     set --global hydro_multiline true
 
     zoxide init fish | source
@@ -63,7 +63,7 @@ if status is-interactive # Commands to run in interactive sessions can go here
     # Applications
     abbr -a nnn 'nnn -a'
     abbr -a e nvim
-    abbr -a chrome 'flatpak run com.google.Chrome'
+    # abbr -a chrome 'flatpak run com.google.Chrome'
 
     # Navigation
     abbr -a .. 'cd ..'
@@ -118,9 +118,9 @@ if status is-interactive # Commands to run in interactive sessions can go here
     else if string match -q -r 'login1|login2|login3' $hostname
         set --global hydro_symbol_prompt "dfki ❱"
     else
-        ssh-unlock
         set --global hydro_symbol_prompt "$hostname ❱"
     end
+
 end
 
 set -x CONDA_PATH /data/miniconda3/bin/conda $HOME/miniconda3/bin/conda /netscratch/$USER/miniconda3/bin/conda
