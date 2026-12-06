@@ -335,7 +335,10 @@ hl.config({
 		column_width = 0.5, -- Default width of a column (0.1 to 1.0)
 		direction = "right", -- Direction new windows appear (left/right/up/down)
 		follow_focus = true,
-		follow_min_visible = 0.0, -- hover scrolls a window into view even if mostly offscreen
+		-- Hovering only scrolls a window into view if at least this fraction of it is
+		-- already visible. 0.0 = scroll on the tiniest graze (too twitchy); 1.0 = never
+		-- scroll on hover. Clicks/binds always follow regardless (hard input).
+		follow_min_visible = 0.4,
 	},
 })
 
