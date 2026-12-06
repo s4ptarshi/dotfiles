@@ -1,0 +1,16 @@
+# fish completion for kiri-mode
+complete -c kiri-mode -f
+complete -c kiri-mode -n __fish_use_subcommand -a kiri -d 'Switch to Kiri mode'
+complete -c kiri-mode -n __fish_use_subcommand -a plasma -d 'Switch to Plasma mode'
+complete -c kiri-mode -n __fish_use_subcommand -a toggle -d 'Switch to the other mode'
+complete -c kiri-mode -n __fish_use_subcommand -a status -d 'Show the current mode'
+complete -c kiri-mode -n __fish_use_subcommand -a completion -d 'Print a completion script'
+complete -c kiri-mode -n __fish_use_subcommand -a help -d 'Show help'
+complete -c kiri-mode -n '__fish_seen_subcommand_from completion' -a 'bash zsh fish'
+complete -c kiri-mode -n '__fish_seen_subcommand_from help' -a 'kiri plasma toggle status completion help'
+complete -c kiri-mode -s q -l quiet -d 'Print nothing on standard output'
+complete -c kiri-mode -l no-osd -d 'No on-screen message'
+complete -c kiri-mode -l json -d 'Print the status as JSON'
+complete -c kiri-mode -l color -x -a 'auto always never' -d 'Colour the output'
+complete -c kiri-mode -s h -l help -d 'Show help and exit'
+complete -c kiri-mode -s V -l version -d 'Show the version and exit'

@@ -1,0 +1,13 @@
+# fish completion for niri2kiri
+complete -c niri2kiri -l settings -d 'Print the [Script-kiri] settings section'
+complete -c niri2kiri -l json -d 'Print settings, keys and skipped lines as JSON'
+complete -c niri2kiri -l apply -d 'Write the result with kwriteconfig6'
+complete -c niri2kiri -l no-spawn -d 'With --apply: no Plasma shortcuts for spawn binds'
+complete -c niri2kiri -l remove-spawn -d 'Remove the shortcuts made from spawn binds'
+complete -c niri2kiri -l karousel -d 'Bring your Karousel shortcuts over'
+complete -c niri2kiri -l input -d 'The niri input block for Plasma'
+complete -c niri2kiri -s q -l quiet -d 'Do not list what Kiri cannot do'
+complete -c niri2kiri -l color -x -a 'auto always never' -d 'Colour the help'
+complete -c niri2kiri -l completion -x -a 'bash zsh fish' -d 'Print a completion script'
+complete -c niri2kiri -s h -l help -d 'Show help and exit'
+complete -c niri2kiri -s V -l version -d 'Show the version and exit'
