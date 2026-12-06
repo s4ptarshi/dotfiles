@@ -104,6 +104,47 @@ brightness stay on Plasma's shortcuts, which already match the DMS chords.
   `hyprsplit` workspace swaps, which Kiri's shared desktop list cannot express.
 - Kiri manages a separate column strip per monitor; desktops are still shared.
 
+## Optional: Better Blur DX
+
+Kiri's rounded corners pair with [Better Blur DX](https://github.com/xarblu/kwin-effects-better-blur-dx)
+v2.6.0, the first release with Plasma 6.8 support. It replaces KWin's stock
+blur (the two must not run together) and has to be built for the exact KWin in
+use. Build it in `kiri-build`, whose `kwin-devel 6.8.4` matches the host:
+
+```bash
+mkdir -p ~/.cache/better-blur-dx
+curl -fL -o ~/.cache/better-blur-dx/v2.6.0.tar.gz \
+  https://github.com/xarblu/kwin-effects-better-blur-dx/archive/refs/tags/v2.6.0.tar.gz
+tar -xzf ~/.cache/better-blur-dx/v2.6.0.tar.gz \
+  -C ~/.cache/better-blur-dx --strip-components=1 --one-top-level=src
+
+distrobox enter kiri-build -- bash -lc '
+  sudo dnf install -y kf6-ki18n-devel
+  cd ~/.cache/better-blur-dx/src
+  rm -rf build stage
+  cmake -B build -S . -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr -DBBDX_X11=OFF
+  cmake --build build -j"$(nproc)"
+  DESTDIR="$PWD/stage" cmake --install build
+'
+
+install -Dm755 ~/.cache/better-blur-dx/src/stage/usr/lib64/qt6/plugins/kwin/effects/plugins/better_blur_dx.so \
+  ~/.local/lib/qt6/plugins/kwin/effects/plugins/better_blur_dx.so
+install -Dm755 ~/.cache/better-blur-dx/src/stage/usr/lib64/qt6/plugins/kwin/effects/configs/kwin_better_blur_dx_config.so \
+  ~/.local/lib/qt6/plugins/kwin/effects/configs/kwin_better_blur_dx_config.so
+
+kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled false
+kwriteconfig6 --file kwinrc --group Plugins --key better_blur_dxEnabled true
+kwriteconfig6 --file kwinrc --group Effect-better-blur-dx --key CornerRadius 20
+qdbus-qt6 org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect blur
+qdbus-qt6 org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect better_blur_dx
+qdbus-qt6 org.kde.KWin /KWin org.kde.KWin.reconfigure
+```
+
+`CornerRadius=20` matches `cornerRadius` in `[Script-kiri]`. Rebuild inside
+`kiri-build` whenever `kwin-devel` moves (for example after a Bazzite update);
+the effect only works for the KWin version it was built for.
+
 ## Revert
 
 ```bash
@@ -113,4 +154,6 @@ kiri-mode plasma              # leave Kiri mode (does not undo the shortcut edit
 ```
 
 The `pre-kiri-*` backups taken before the Kiri install hold the untouched
-pre-migration files.
+pre-migration files. The `pre-bbdx-*` backups hold `kwinrc` from before Better
+Blur DX; to remove it instead, delete the two `*better_blur_dx*.so` files, set
+`better_blur_dxEnabled=false` and `blurEnabled=true`, then reconfigure KWin.
