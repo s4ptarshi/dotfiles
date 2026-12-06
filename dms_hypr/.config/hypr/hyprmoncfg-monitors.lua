@@ -11,6 +11,16 @@ hl.monitor({
 })
 
 hl.monitor({
+  output = "desc:KON TV_MONITOR 0x00000001",
+  mode = "1920x1080@60.00",
+  position = "-935x1740",
+  scale = 1.5,
+  vrr = 0,
+  sdr_min_luminance = 0.2,
+  sdr_max_luminance = 80,
+})
+
+hl.monitor({
   output = "desc:Najing CEC Panda FPD Technology CO. ltd 0x0050",
   mode = "1920x1080@120.00",
   position = "346x1376",
@@ -19,3 +29,13 @@ hl.monitor({
   sdr_min_luminance = 0.2,
   sdr_max_luminance = 80,
 })
+
+hl.workspace_rule({ workspace = "1", monitor = "desc:Najing CEC Panda FPD Technology CO. ltd 0x0050", default = true, persistent = true })
+hl.workspace_rule({ workspace = "2", monitor = "desc:Najing CEC Panda FPD Technology CO. ltd 0x0050" })
+hl.workspace_rule({ workspace = "3", monitor = "desc:Najing CEC Panda FPD Technology CO. ltd 0x0050" })
+hl.workspace_rule({ workspace = "4", monitor = "desc:Dell Inc. DELL U2412M Y1H5T1A7222L", default = true, persistent = true })
+hl.workspace_rule({ workspace = "5", monitor = "desc:Dell Inc. DELL U2412M Y1H5T1A7222L" })
+hl.workspace_rule({ workspace = "6", monitor = "desc:Dell Inc. DELL U2412M Y1H5T1A7222L" })
+hl.workspace_rule({ workspace = "7", monitor = "desc:KON TV_MONITOR 0x00000001", default = true, persistent = true })
+hl.workspace_rule({ workspace = "8", monitor = "desc:KON TV_MONITOR 0x00000001" })
+hl.workspace_rule({ workspace = "9", monitor = "desc:KON TV_MONITOR 0x00000001" })
