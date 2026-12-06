@@ -1,1 +1,5 @@
 set -gx REDROUTE_API_KEY rr_live_...
+
+# DFKI cluster login (used by dfki_mount)
+set -gx DFKI_USER your_username
+set -gx DFKI_HOST login.example.org
