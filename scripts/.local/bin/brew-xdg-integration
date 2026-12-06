@@ -1,0 +1,236 @@
+#!/usr/bin/env bash
+# Integrate Homebrew cask applications with the XDG desktop environment.
+#
+# Homebrew only links formula files into "$HOMEBREW_PREFIX/share". Casks keep
+# their bundled .desktop files and icons inside the versioned Caskroom tree, so
+# KDE (and other XDG app launchers) never see them. This script generates
+# stable .desktop entries in ~/.local/share/applications with absolute Exec=
+# paths (cask entries usually use a bare "Exec=kitty"), copies their icons into
+# ~/.local/share/icons/hicolor and refreshes KDE's cache.
+#
+# Run it after `brew install --cask ...` or `brew upgrade`. On a distrobox host,
+# run it with `distrobox-host-exec brew-xdg-integration` so /home/linuxbrew is
+# visible.
+set -euo pipefail
+
+PREFIX="${HOMEBREW_PREFIX:-/home/linuxbrew/.linuxbrew}"
+DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+APPS_DIR="$DATA_HOME/applications"
+ICONS_DIR="$DATA_HOME/icons/hicolor"
+MARKER_KEY="X-Homebrew-Cask-Integration"
+DRY_RUN=0
+
+usage() {
+  cat <<'EOF'
+Usage: brew-xdg-integration [--dry-run] [--prefix PATH]
+
+Generate XDG application entries and icons for installed Homebrew casks.
+
+Options:
+  --dry-run      Show what would be installed/removed without changing anything
+  --prefix PATH  Homebrew prefix (default: $HOMEBREW_PREFIX or /home/linuxbrew/.linuxbrew)
+  -h, --help     Show this help
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --dry-run) DRY_RUN=1 ;;
+    --prefix)
+      PREFIX="${2:?--prefix requires a path}"
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "error: unknown option: $1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+  shift
+done
+
+CASKROOM="$PREFIX/Caskroom"
+
+if [[ ! -d "$CASKROOM" ]]; then
+  echo "error: $CASKROOM not found (is Homebrew installed at $PREFIX?)" >&2
+  exit 1
+fi
+if [[ ! -d "$PREFIX/bin" ]]; then
+  echo "error: $PREFIX/bin not found" >&2
+  exit 1
+fi
+
+run() {
+  if (( DRY_RUN )); then
+    printf 'would run: %s\n' "$*"
+  else
+    "$@"
+  fi
+}
+
+# Turn a bare command name into an absolute path, preferring Homebrew's bin.
+resolve_exec_cmd() {
+  local cmd="$1"
+  if [[ "$cmd" == /* ]]; then
+    printf '%s\n' "$cmd"
+  elif [[ -x "$PREFIX/bin/$cmd" ]]; then
+    printf '%s\n' "$PREFIX/bin/$cmd"
+  elif command -v -- "$cmd" >/dev/null 2>&1; then
+    command -v -- "$cmd"
+  else
+    printf '%s\n' "$cmd"
+  fi
+}
+
+# Rewrite "Exec=cmd args..." / "TryExec=cmd" with an absolute command path.
+rewrite_exec_line() {
+  local key="$1" value="$2" cmd rest
+  if [[ "$value" == \"* ]]; then
+    cmd="${value:1}"
+    cmd="${cmd%%\"*}"
+    rest="${value#*\"}"
+  else
+    cmd="${value%%[[:space:]]*}"
+    rest="${value#"$cmd"}"
+  fi
+  printf '%s=%s%s\n' "$key" "$(resolve_exec_cmd "$cmd")" "$rest"
+}
+
+# Copy an icon from a cask into the user's hicolor theme. Prints the icon name
+# to use in the .desktop file, or nothing if the cask has no matching icon.
+install_icon() {
+  local cask_dir="$1" icon="$2" src="" size="" ext="" dest=""
+
+  if [[ -z "$icon" || "$icon" == /* ]]; then
+    return 0
+  fi
+
+  # Prefer a scalable SVG, otherwise the largest PNG.
+  src="$(find "$cask_dir/share/icons" -type f -name "$icon.svg" 2>/dev/null | sort | head -1 || true)"
+  if [[ -n "$src" ]]; then
+    size="scalable"
+    ext="svg"
+  else
+    src="$(find "$cask_dir/share/icons" -type f -name "$icon.png" 2>/dev/null |
+      awk -F/ '{ print $(NF-2) "\t" $0 }' |
+      sort -rn | head -1 | cut -f2- || true)"
+    if [[ -n "$src" ]]; then
+      size="$(basename "$(dirname "$(dirname "$src")")")"
+      ext="png"
+    fi
+  fi
+
+  if [[ -z "$src" ]]; then
+    return 0
+  fi
+
+  dest="$ICONS_DIR/$size/apps/$icon.$ext"
+  if (( ! DRY_RUN )); then
+    mkdir -p "$(dirname "$dest")"
+    cp -f "$src" "$dest"
+  fi
+  printf 'icon: %s -> %s\n' "$src" "$dest" >&2
+  printf '%s\n' "$icon"
+}
+
+if (( ! DRY_RUN )); then
+  mkdir -p "$APPS_DIR"
+fi
+
+declare -A SEEN=()
+
+mapfile -t desktop_names < <(
+  find "$CASKROOM" -path '*/share/applications/*.desktop' -type f -printf '%f\n' | sort -u
+)
+
+if [[ ${#desktop_names[@]} -eq 0 ]]; then
+  echo "No cask desktop entries found under $CASKROOM"
+  exit 0
+fi
+
+for name in "${desktop_names[@]}"; do
+  # Use the most recently written copy if several casks/versions ship it.
+  src="$(find "$CASKROOM" -path "*/share/applications/$name" -type f -printf '%T@ %p\n' |
+    sort -rn | head -1 | sed 's/^[^ ]* //' || true)"
+
+  if [[ -z "$src" || ! -f "$src" ]]; then
+    continue
+  fi
+
+  app_dir="$(dirname "$src")"          # .../share/applications
+  cask_dir="$(dirname "$(dirname "$app_dir")")" # .../<token>/<version>
+
+  target="$APPS_DIR/$name"
+  SEEN["$name"]=1
+
+  tmp="$(mktemp)"
+
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    case "$line" in
+      "[Desktop Entry]")
+        printf '%s\n' "$line" >> "$tmp"
+        printf '%s=true\n' "$MARKER_KEY" >> "$tmp"
+        ;;
+      Exec=*)
+        rewrite_exec_line Exec "${line#Exec=}" >> "$tmp"
+        ;;
+      TryExec=*)
+        rewrite_exec_line TryExec "${line#TryExec=}" >> "$tmp"
+        ;;
+      Icon=*)
+        icon_name="$(install_icon "$cask_dir" "${line#Icon=}")"
+        if [[ -n "$icon_name" ]]; then
+          printf 'Icon=%s\n' "$icon_name" >> "$tmp"
+        else
+          printf '%s\n' "$line" >> "$tmp"
+        fi
+        ;;
+      "$MARKER_KEY"=*)
+        # Drop any previous marker; it is re-added below.
+        ;;
+      *)
+        printf '%s\n' "$line" >> "$tmp"
+        ;;
+    esac
+  done < "$src"
+
+  if [[ -f "$target" ]] && ! grep -q "^$MARKER_KEY=true$" "$target"; then
+    if ! cmp -s "$tmp" "$target"; then
+      backup="$target.bak-$(date +%Y%m%d%H%M%S)"
+      echo "backing up unmanaged file: $target -> $backup"
+      run mv "$target" "$backup"
+    fi
+  fi
+
+  if (( DRY_RUN )); then
+    echo "would install: $target (from $src)"
+  else
+    install -m 0644 "$tmp" "$target"
+    echo "installed: $target"
+  fi
+
+  rm -f "$tmp"
+done
+
+# Remove entries generated by a previous run whose cask is gone.
+while IFS= read -r existing; do
+  base="$(basename "$existing")"
+  if [[ -z "${SEEN[$base]:-}" ]]; then
+    echo "removing stale entry: $existing"
+    run rm -f "$existing"
+  fi
+done < <(grep -l "^$MARKER_KEY=true$" "$APPS_DIR"/*.desktop 2>/dev/null || true)
+
+if (( ! DRY_RUN )); then
+  if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database "$APPS_DIR" >/dev/null 2>&1 || true
+  fi
+  if command -v kbuildsycoca6 >/dev/null 2>&1; then
+    kbuildsycoca6 --noincremental >/dev/null 2>&1 || \
+      echo "warning: kbuildsycoca6 failed; KDE will refresh its cache on next login" >&2
+  fi
+fi
